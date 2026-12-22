@@ -36,13 +36,16 @@ canvas:active{cursor:grabbing}.note{font-size:12px;color:#777;margin-top:12px}
 <button class="download" onclick="downloadPhoto()">⬇ Download Framed Photo</button>
 <p class="note">Tip: Drag the photo directly inside the preview to adjust its position.</p>
 </div>
-<div class="preview"><h2>Live Preview</h2><canvas id="canvas" width="1080" height="1350"></canvas><p class="note">Final output: 1080 × 1350 pixels</p></div>
+<div class="preview"><h2>Live Preview</h2><canvas id="canvas" width="591" height="591"></canvas><p class="note">Final output: 591 × 591 pixels</p><p class="note" id="frameStatus" role="status">Loading frame…</p></div>
 </div>
 <script>
 const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
 const upload=document.getElementById("upload"),zoomInput=document.getElementById("zoom"),horizontalInput=document.getElementById("horizontal"),verticalInput=document.getElementById("vertical");
+const frameStatus=document.getElementById("frameStatus"),frameImage=new Image();
 let photo=new Image(),photoLoaded=false,zoom=1,offsetX=0,offsetY=0;
-const area={x:90,y:210,width:900,height:930};
+frameImage.onload=()=>{frameStatus.textContent="";drawFrame()};
+frameImage.onerror=()=>{frameStatus.textContent="Unable to load the photo frame. Please refresh and try again."};
+frameImage.src="frame_cpi.png";
 upload.addEventListener("change",e=>{
  const file=e.target.files[0];if(!file)return;
  if(!file.type.startsWith("image/")){alert("Please upload a valid image.");return}
@@ -55,14 +58,10 @@ zoomInput.addEventListener("input",()=>{zoom=Number(zoomInput.value);drawFrame()
 horizontalInput.addEventListener("input",()=>{offsetX=Number(horizontalInput.value);drawFrame()});
 verticalInput.addEventListener("input",()=>{offsetY=Number(verticalInput.value);drawFrame()});
 function drawFrame(){
- ctx.clearRect(0,0,1080,1350);ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,1350);
- ctx.fillStyle="#c90024";ctx.fillRect(0,0,1080,1350);ctx.fillStyle="#fff";ctx.fillRect(18,18,1044,1314);
- ctx.fillStyle="#c90024";ctx.fillRect(40,40,1000,140);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 55px Arial";ctx.fillText("SPECIAL MOMENTS",540,105);
- ctx.save();ctx.beginPath();ctx.rect(area.x,area.y,area.width,area.height);ctx.clip();ctx.fillStyle="#eee";ctx.fillRect(area.x,area.y,area.width,area.height);
- if(photoLoaded){const scale=Math.max(area.width/photo.width,area.height/photo.height)*zoom;const w=photo.width*scale,h=photo.height*scale;const x=area.x+(area.width-w)/2+offsetX,y=area.y+(area.height-h)/2+offsetY;ctx.drawImage(photo,x,y,w,h)}
- else{ctx.fillStyle="#999";ctx.font="32px Arial";ctx.fillText("UPLOAD YOUR PHOTO",540,675)}
- ctx.restore();ctx.strokeStyle="#c90024";ctx.lineWidth=12;ctx.strokeRect(area.x,area.y,area.width,area.height);
- ctx.fillStyle="#c90024";ctx.fillRect(40,1165,1000,145);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.textAlign="center";ctx.fillText("MEMORIES FOREVER",540,1250);
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#eee";ctx.fillRect(0,0,canvas.width,canvas.height);
+ if(photoLoaded){const scale=Math.max(canvas.width/photo.width,canvas.height/photo.height)*zoom;const w=photo.width*scale,h=photo.height*scale;const x=(canvas.width-w)/2+offsetX,y=(canvas.height-h)/2+offsetY;ctx.drawImage(photo,x,y,w,h)}
+ else{ctx.fillStyle="#999";ctx.textAlign="center";ctx.font="bold 20px Arial";ctx.fillText("UPLOAD YOUR PHOTO",canvas.width/2,canvas.height/2)}
+ if(frameImage.complete&&frameImage.naturalWidth)ctx.drawImage(frameImage,0,0,canvas.width,canvas.height);
 }
 drawFrame();
 let dragging=false,lastX=0,lastY=0;
