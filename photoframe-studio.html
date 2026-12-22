@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoFrame Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#fff5f5;color:#222}
+header{background:#c90024;color:#fff;text-align:center;padding:22px 12px}
+header h1{font-size:28px} header p{margin-top:7px;font-size:14px}
+.container{max-width:950px;margin:30px auto;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:30px;background:#fff;border-radius:15px;box-shadow:0 5px 25px #0001}
+.controls{padding:15px}.controls h2,.preview h2{color:#c90024;margin-bottom:20px}
+.upload-box{border:2px dashed #d60029;padding:30px 15px;text-align:center;border-radius:12px;background:#fff8f8}
+.upload-box input{display:none}.upload-box label{cursor:pointer;color:#c90024;font-weight:bold}
+.control-group{margin-top:25px}.control-group label{display:block;margin-bottom:10px;font-weight:bold}
+input[type=range]{width:100%;accent-color:#c90024}
+button{border:0;padding:13px 18px;border-radius:8px;cursor:pointer;font-size:15px;font-weight:bold}
+.download{width:100%;background:#c90024;color:#fff;margin-top:25px}
+.reset{background:#eee;color:#333;width:100%;margin-top:10px}
+.preview{text-align:center}canvas{width:100%;max-width:420px;height:auto;border-radius:5px;background:#fff;box-shadow:0 4px 15px #0002;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}.note{font-size:12px;color:#777;margin-top:12px}
+@media(max-width:700px){.container{grid-template-columns:1fr;margin:15px;padding:15px}}
+</style>
+</head>
+<body>
+<header><h1>PHOTOFRAME STUDIO</h1><p>Upload • Customize • Download</p></header>
+<div class="container">
+<div class="controls">
+<h2>Create Your Photo</h2>
+<div class="upload-box"><label for="upload">📷 Upload Your Photo<p style="font-size:12px;margin-top:10px">JPG, PNG or WEBP</p></label><input type="file" id="upload" accept="image/*"></div>
+<div class="control-group"><label for="zoom">Zoom Photo</label><input type="range" id="zoom" min="1" max="3" step="0.01" value="1"></div>
+<div class="control-group"><label for="horizontal">Horizontal Position</label><input type="range" id="horizontal" min="-500" max="500" value="0"></div>
+<div class="control-group"><label for="vertical">Vertical Position</label><input type="range" id="vertical" min="-500" max="500" value="0"></div>
+<button class="reset" onclick="resetPhoto()">↻ Reset Photo</button>
+<button class="download" onclick="downloadPhoto()">⬇ Download Framed Photo</button>
+<p class="note">Tip: Drag the photo directly inside the preview to adjust its position.</p>
+</div>
+<div class="preview"><h2>Live Preview</h2><canvas id="canvas" width="1080" height="1350"></canvas><p class="note">Final output: 1080 × 1350 pixels</p></div>
+</div>
+<script>
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d");
+const upload=document.getElementById("upload"),zoomInput=document.getElementById("zoom"),horizontalInput=document.getElementById("horizontal"),verticalInput=document.getElementById("vertical");
+let photo=new Image(),photoLoaded=false,zoom=1,offsetX=0,offsetY=0;
+const area={x:90,y:210,width:900,height:930};
+upload.addEventListener("change",e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please upload a valid image.");return}
+ const reader=new FileReader();
+ reader.onload=event=>{photo.onload=()=>{photoLoaded=true;resetPhoto()};photo.src=event.target.result};
+ reader.readAsDataURL(file);
+});
+function resetPhoto(){zoom=1;offsetX=0;offsetY=0;zoomInput.value=1;horizontalInput.value=0;verticalInput.value=0;drawFrame()}
+zoomInput.addEventListener("input",()=>{zoom=Number(zoomInput.value);drawFrame()});
+horizontalInput.addEventListener("input",()=>{offsetX=Number(horizontalInput.value);drawFrame()});
+verticalInput.addEventListener("input",()=>{offsetY=Number(verticalInput.value);drawFrame()});
+function drawFrame(){
+ ctx.clearRect(0,0,1080,1350);ctx.fillStyle="#fff";ctx.fillRect(0,0,1080,1350);
+ ctx.fillStyle="#c90024";ctx.fillRect(0,0,1080,1350);ctx.fillStyle="#fff";ctx.fillRect(18,18,1044,1314);
+ ctx.fillStyle="#c90024";ctx.fillRect(40,40,1000,140);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 55px Arial";ctx.fillText("SPECIAL MOMENTS",540,105);
+ ctx.save();ctx.beginPath();ctx.rect(area.x,area.y,area.width,area.height);ctx.clip();ctx.fillStyle="#eee";ctx.fillRect(area.x,area.y,area.width,area.height);
+ if(photoLoaded){const scale=Math.max(area.width/photo.width,area.height/photo.height)*zoom;const w=photo.width*scale,h=photo.height*scale;const x=area.x+(area.width-w)/2+offsetX,y=area.y+(area.height-h)/2+offsetY;ctx.drawImage(photo,x,y,w,h)}
+ else{ctx.fillStyle="#999";ctx.font="32px Arial";ctx.fillText("UPLOAD YOUR PHOTO",540,675)}
+ ctx.restore();ctx.strokeStyle="#c90024";ctx.lineWidth=12;ctx.strokeRect(area.x,area.y,area.width,area.height);
+ ctx.fillStyle="#c90024";ctx.fillRect(40,1165,1000,145);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.textAlign="center";ctx.fillText("MEMORIES FOREVER",540,1250);
+}
+drawFrame();
+let dragging=false,lastX=0,lastY=0;
+canvas.addEventListener("pointerdown",e=>{if(!photoLoaded)return;dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{
+ if(!dragging)return;const rect=canvas.getBoundingClientRect();
+ offsetX+=(e.clientX-lastX)*canvas.width/rect.width;offsetY+=(e.clientY-lastY)*canvas.height/rect.height;
+ lastX=e.clientX;lastY=e.clientY;
+ horizontalInput.value=Math.max(-500,Math.min(500,offsetX));verticalInput.value=Math.max(-500,Math.min(500,offsetY));drawFrame();
+});
+function stopDrag(){dragging=false}
+canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointercancel",stopDrag);
+function downloadPhoto(){if(!photoLoaded){alert("Please upload a photo first!");return}const link=document.createElement("a");link.download="my-framed-photo.png";link.href=canvas.toDataURL("image/png");link.click()}
+</script>
+</body>
+</html>
